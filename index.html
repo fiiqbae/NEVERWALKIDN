@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keuangan sepatu Exel & Sapik</title>
+<meta name="claude:search" content="Dashboard keuangan usaha jual beli sepatu untuk dua orang yang patungan modal. Modal berupa sepatu yang dibeli pakai uang salah satu atau keduanya. Catat sepatu yang dibeli dan yang laku, lalu halaman menghitung modal, kas bersama, untung, dan bagian masing-masing. Tampilan seperti alat ukur: angka besar, skala horizontal, aksen oranye.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f7f7f8,#1d1f22);--ink:light-dark(#0c0c0d,#eceef0);--mute:light-dark(#5c6068,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--ok:light-dark(#1d7a3e,#5fd08a);--exel:light-dark(#0c0c0d,#eceef0);--sapik:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2{font-weight:600;line-height:1.05;margin:0}
+.mute{color:var(--mute)}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#pinForm[hidden]{display:none!important}
+.top{padding:28px 0 8px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0}
+#status{font-size:13px;margin-top:6px}
+</style>
+<header class="top wrap">
+  <h1>Keuangan sepatu</h1>
+  <p class="mute">Patungan Exel Plenger &amp; Sapik Jago. Modal berupa sepatu, dibeli pakai uang Exel, uang Sapik, atau patungan. Uang dari sepatu yang laku masuk ke kas bersama untuk beli stok lagi.</p>
+  <div id="status" class="mute">Memuat data…</div>
+  <form id="pinForm" hidden style="display:flex;gap:8px;max-width:360px;margin-top:10px"><input id="pinIn" type="password" inputmode="numeric" placeholder="PIN tim" aria-label="PIN tim"><button class="pri" type="submit">Buka</button></form>
+</header>
+
+<style>
+.meter{padding:20px 0 28px}
+.read{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px}
+.big{font-size:clamp(44px,9vw,88px);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.read small{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.scale{position:relative;margin-top:26px;height:64px;border-top:2px solid var(--ink)}
+.ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10%);height:14px;opacity:.6}
+.seg{position:absolute;top:0;height:14px}
+#segKas{left:0;background:var(--ink)}
+#segStok{background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 6px)}
+.ptr{position:absolute;top:-10px;width:2px;height:40px;background:var(--acc);transition:left .4s}
+.ptr span{position:absolute;top:42px;left:-60px;width:120px;text-align:center;font-size:13px;color:var(--acc);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px}
+</style>
+<section class="meter wrap" aria-label="Ringkasan kas">
+  <div class="read">
+    <div><small>Total modal disetor</small><div class="big" id="mTop">–</div></div>
+    <div><small>Total untung (semua)</small><div class="big" id="untung" style="font-size:clamp(28px,5vw,44px);color:var(--acc)">–</div></div>
+    <div><small>Kas bersama</small><div class="big" id="kas" style="font-size:clamp(22px,3.5vw,30px)">–</div></div>
+  </div>
+  <div class="scale" id="scale">
+    <div class="ticks"></div>
+    <div class="seg" id="segKas"></div>
+    <div class="seg" id="segStok"></div>
+    <div class="ptr" id="ptr"><span>Total modal</span></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--ink)"></i>Kas</span>
+    <span><i style="background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 6px)"></i>Sepatu di stok (harga modal)</span>
+    <span><i style="background:var(--acc)"></i>Garis total modal yang disetor: lewat garis ini berarti untung</span>
+  </div>
+</section>
+
+<style>
+.band{background:var(--card);border-block:1px solid var(--line);padding:24px 0}
+.people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.p h2{font-size:22px}
+.p .v{font-size:clamp(26px,4vw,36px);font-weight:600;font-variant-numeric:tabular-nums;margin:4px 0}
+.p dl{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:2px 12px;margin:8px 0 0;font-size:15px}
+.p dt{color:var(--mute)}.p dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.split{height:10px;display:flex;border-radius:5px;overflow:hidden;margin-top:18px}
+.split div{transition:width .4s}
+.stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:20px;font-size:15px}
+.stats b{font-variant-numeric:tabular-nums}
+.set{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.set>div{width:180px}
+@media(max-width:560px){.people{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" aria-label="Bagian masing-masing">
+  <div class="wrap">
+    <div class="people">
+      <div class="p"><h2>Exel Plenger</h2><div class="mute" style="font-size:13px">Modal disetor</div><div class="v" id="modE">–</div>
+        <div class="mute" style="font-size:14px">Untung (<span id="pE">50</span>%): <b id="hakE">–</b></div></div>
+      <div class="p"><h2>Sapik Jago</h2><div class="mute" style="font-size:13px">Modal disetor</div><div class="v" id="modS" style="color:var(--acc)">–</div>
+        <div class="mute" style="font-size:14px">Untung (<span id="pS">50</span>%): <b id="hakS">–</b></div></div>
+    </div>
+    <div class="split" aria-hidden="true"><div id="barE" style="background:var(--exel);width:50%"></div><div id="barS" style="background:var(--sapik);width:50%"></div></div>
+    <div class="stats">
+      <span>Terjual <b id="nJual">0</b> pasang</span>
+      <span>Stok <b id="nStok">0</b> pasang</span>
+      <span>Total penjualan <b id="tJual">–</b></span>
+      <span>Total belanja <b id="tBeli">–</b></span>
+      <span>Nilai stok <b id="tStok">–</b></span>
+    </div>
+    <form class="set" id="setForm">
+      <div><label for="sMode">Cara bagi untung</label><select id="sMode"><option value="tetap">Persen tetap</option><option value="modal">Ikut porsi modal</option></select></div>
+      <div id="sBagiBox"><label for="sBagi">Bagian untung Exel (%)</label><input id="sBagi" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+      <button type="submit">Simpan pengaturan</button>
+      <div style="width:auto;flex:1 1 220px" class="mute">Total modal disetor <b id="mAwal">–</b>: Exel <b id="mpE">–</b>, Sapik <b id="mpS">–</b>. Dengan "Ikut porsi modal", yang setor lebih banyak dapat untung lebih banyak.</div>
+    </form>
+  </div>
+</section>
+
+<style>
+.add{padding:28px 0 8px}
+.add h2,.list h2{font-size:26px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.grid .wide{grid-column:span 2}
+@media(max-width:420px){.grid .wide{grid-column:auto}}
+#formMsg{font-size:13px;margin-top:8px;min-height:20px}
+</style>
+<section class="add wrap">
+  <h2 id="formTitle">Tambah sepatu</h2>
+  <form id="f" class="grid" autocomplete="off">
+    <div class="wide"><label for="fNama">Nama sepatu</label><input id="fNama" required placeholder="mis. Nike Air Force 1, ukuran 42"></div>
+    <div><label for="fTglBeli">Tanggal beli</label><input id="fTglBeli" type="date" required></div>
+    <div><label for="fModal">Harga modal (Rp)</label><input id="fModal" type="number" min="0" step="1000" inputmode="numeric" required></div>
+    <div><label for="fTglJual">Tanggal jual (kalau sudah laku)</label><input id="fTglJual" type="date"></div>
+    <div><label for="fJual">Harga jual (Rp)</label><input id="fJual" type="number" min="0" step="1000" inputmode="numeric"></div>
+    <div><label for="fSumber">Dibeli pakai uang</label><select id="fSumber"><option value="patungan">Patungan berdua (50:50)</option><option value="exel">Uang Exel</option><option value="sapik">Uang Sapik</option><option value="campur">Campuran (isi sendiri)</option><option value="kas">Kas hasil jual</option></select></div>
+    <div class="cmp" hidden><label for="fDE">Dari uang Exel (Rp)</label><input id="fDE" type="number" min="0" step="1000" inputmode="numeric"></div>
+    <div class="cmp" hidden><label for="fDS">Dari uang Sapik (Rp)</label><input id="fDS" type="number" min="0" step="1000" inputmode="numeric"></div>
+    <div class="wide"><label for="fKet">Keterangan</label><input id="fKet" placeholder="mis. dijual ke teman, ongkir ditanggung pembeli"></div>
+    <div style="display:flex;gap:8px"><button class="pri" type="submit" id="fBtn">Simpan</button><button type="button" id="fBatal" hidden>Batal</button></div>
+  </form>
+  <div id="formMsg" class="mute"></div>
+</section>
+
+<style>
+.list{padding:20px 0 48px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--ink)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+.tag.j{border-color:var(--ok);color:var(--ok)}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button{min-height:36px;padding:0 10px;font-size:14px}
+.neg{color:#d93025}
+#empty{padding:24px 0}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+</style>
+<section class="list wrap">
+  <h2>Catatan sepatu</h2>
+  <div class="tabs" role="group" aria-label="Saring">
+    <button type="button" data-f="semua" aria-pressed="true">Semua</button>
+    <button type="button" data-f="stok" aria-pressed="false">Stok</button>
+    <button type="button" data-f="jual" aria-pressed="false">Terjual</button>
+  </div>
+  <table class="stack">
+    <thead><tr><th>Sepatu</th><th>Beli</th><th class="n">Modal</th><th>Jual</th><th class="n">Harga jual</th><th class="n">Untung</th><th class="n">Exel</th><th class="n">Sapik</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty" class="mute" hidden>Belum ada catatan. Tambahkan sepatu pertama lewat formulir di atas.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rp=n=>(n<0?'-':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const tgl=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return +d+' '+(BLN[+m-1]||'')+' '+y};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=v=>{const n=Number(v);return isFinite(n)?n:0};
+
+const API_URL='TEMPEL_URL_APPS_SCRIPT_DI_SINI';
+let items=[],cfg={bagiExel:50},filter='semua',editId=null,cfgVer=false,delAsk=null;
+$('fTglBeli').value=today();
+
+function dana(it){const m=num(it.modal);
+  if(it.dariExel!=null||it.dariSapik!=null){const e=num(it.dariExel),s=num(it.dariSapik);return{e,s,k:m-e-s}}
+  if(it.awal===false)return{e:0,s:0,k:m};return{e:m/2,s:m/2,k:0}}
+function porsi(mE,mS){if(cfg.mode==='modal')return mE+mS>0?mE/(mE+mS):.5;return Math.min(100,Math.max(0,num(cfg.bagiExel)))/100}
+function labelDana(it){const d=dana(it),m=num(it.modal);
+  if(d.e===0&&d.s===0)return'Kas';if(d.k===0&&d.s===0)return'Uang Exel';if(d.k===0&&d.e===0)return'Uang Sapik';
+  if(d.k===0&&Math.abs(d.e-d.s)<1)return'Patungan';return'Exel '+rp(d.e)+' · Sapik '+rp(d.s)+(d.k>0?' · Kas '+rp(d.k):'')}
+function danaForm(){const m=num($('fModal').value),v=$('fSumber').value;
+  if(v==='patungan')return{dariExel:m/2,dariSapik:m/2};if(v==='exel')return{dariExel:m,dariSapik:0};
+  if(v==='sapik')return{dariExel:0,dariSapik:m};if(v==='kas')return{dariExel:0,dariSapik:0};
+  return{dariExel:num($('fDE').value),dariSapik:num($('fDS').value)}}
+function isiDana(it){const d=dana(it),m=num(it.modal);let v='campur';
+  if(d.e===0&&d.s===0)v='kas';else if(d.k===0&&d.s===0)v='exel';else if(d.k===0&&d.e===0)v='sapik';else if(d.k===0&&Math.abs(d.e-d.s)<1)v='patungan';
+  $('fSumber').value=v;$('fDE').value=d.e;$('fDS').value=d.s;cmp()}
+function cmp(){for(const x of document.querySelectorAll('.cmp'))x.hidden=$('fSumber').value!=='campur'}
+$('fSumber').addEventListener('change',cmp);
+$('sMode').addEventListener('change',()=>{$('sBagiBox').hidden=$('sMode').value==='modal'});
+function hitung(){
+  let mE=0,mS=0;for(const it of items){const d=dana(it);mE+=d.e;mS+=d.s}
+  const M=mE+mS,pE=porsi(mE,mS),pS=1-pE;
+  let beli=0,jual=0,stokV=0,nJ=0,nS=0;
+  for(const it of items){beli+=num(it.modal);if(it.jual!=null&&it.jual!==''){jual+=num(it.jual);nJ++}else{stokV+=num(it.modal);nS++}}
+  const untung=jual-(beli-stokV),kas=jual-(beli-M);
+  $('mAwal').textContent=rp(M);$('mTop').textContent=rp(M);$('mpE').textContent=rp(mE);$('mpS').textContent=rp(mS);
+  $('kas').textContent=rp(kas);$('untung').textContent=(untung>=0?'+':'')+rp(untung);
+  $('modE').textContent=rp(mE);$('modS').textContent=rp(mS);
+  $('pE').textContent=Math.round(pE*100);$('pS').textContent=Math.round(pS*100);
+    $('hakE').textContent=rp(untung*pE);$('hakS').textContent=rp(untung*pS);
+  const hE=mE,hS=mS,tot=hE+hS||1;
+  $('barE').style.width=(hE/tot*100)+'%';$('barS').style.width=(hS/tot*100)+'%';
+  $('nJual').textContent=nJ;$('nStok').textContent=nS;
+  $('tJual').textContent=rp(jual);$('tBeli').textContent=rp(beli);$('tStok').textContent=rp(stokV);
+  const top=Math.max(M,kas+stokV)*1.15||1;
+  $('segKas').style.width=Math.max(0,kas)/top*100+'%';
+  $('segStok').style.left=Math.max(0,kas)/top*100+'%';$('segStok').style.width=stokV/top*100+'%';
+  $('ptr').style.left=M/top*100+'%';
+}
+
+function render(){
+  const list=items.filter(it=>{const j=it.jual!=null&&it.jual!=='';return filter==='semua'||(filter==='jual'?j:!j)})
+    .sort((a,b)=>String(b.tglBeli).localeCompare(String(a.tglBeli))||num(b.dibuat)-num(a.dibuat));
+  let mE=0,mS=0;for(const it of items){const d=dana(it);mE+=d.e;mS+=d.s}
+  const pE=porsi(mE,mS);
+  $('rows').innerHTML=list.map(it=>{
+    const j=it.jual!=null&&it.jual!=='';const u=j?num(it.jual)-num(it.modal):null;
+    const del=delAsk===it.id?`<span class="confirm">Hapus? <button type="button" data-a="yes" data-id="${esc(it.id)}">Ya</button><button type="button" data-a="no">Tidak</button></span>`
+      :`<button type="button" data-a="edit" data-id="${esc(it.id)}">${j?'Ubah':'Catat laku'}</button><button type="button" data-a="del" data-id="${esc(it.id)}">Hapus</button>`;
+    return `<tr><td><b>${esc(it.nama)}</b>${it.ket?`<div class="mute" style="font-size:13px">${esc(it.ket)}</div>`:''}</td>
+<td>${esc(tgl(it.tglBeli))}<div><span class="tag">${esc(labelDana(it))}</span></div></td><td class="n">${rp(num(it.modal))}</td>
+<td>${j?esc(tgl(it.tglJual)):'<span class="tag">Stok</span>'}</td>
+<td class="n">${j?rp(num(it.jual)):''}</td>
+<td class="n ${u<0?'neg':''}">${j?rp(u):''}</td>
+<td class="n">${j?rp(u*pE):''}</td><td class="n">${j?rp(u*(1-pE)):''}</td>
+<td><div class="act">${del}</div></td></tr>`}).join('');
+  $('empty').hidden=items.length>0;
+  hitung();
+}
+
+function resetForm(){editId=null;$('f').reset();cmp();$('fTglBeli').value=today();$('formTitle').textContent='Tambah sepatu';$('fBtn').textContent='Simpan';$('fBatal').hidden=true}
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if($('fSumber').value==='campur'&&num($('fDE').value)+num($('fDS').value)>num($('fModal').value)){$('formMsg').textContent='Uang Exel + uang Sapik tidak boleh lebih dari harga modal. Sisanya dianggap dari kas.';return}
+  const jualV=$('fJual').value.trim();
+  if(jualV&&!$('fTglJual').value)$('fTglJual').value=today();
+  const data={nama:$('fNama').value.trim(),tglBeli:$('fTglBeli').value,modal:num($('fModal').value),
+    tglJual:jualV?$('fTglJual').value:null,jual:jualV?num(jualV):null,...danaForm(),ket:$('fKet').value.trim()};
+  $('fBtn').disabled=true;
+  try{
+    let ok;
+    if(editId){ok=await tulis({aksi:'simpan',id:editId,data},'Perubahan disimpan.')}
+    else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);data.dibuat=Date.now();ok=await tulis({aksi:'simpan',id,data},'Sepatu ditambahkan.')}
+    if(ok){resetForm();$('formMsg').textContent='Tersimpan.'}else $('formMsg').textContent='Belum tersimpan.';
+  }catch(err){$('formMsg').textContent='Gagal menyimpan: kamu mungkin hanya punya akses lihat. Minta pemilik halaman memberi akses edit.'}
+  $('fBtn').disabled=false;
+});
+$('fBatal').addEventListener('click',()=>{resetForm();$('formMsg').textContent=''});
+
+$('rows').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='edit'){const it=items.find(x=>x.id===id);if(!it)return;editId=id;
+    $('fNama').value=it.nama||'';$('fTglBeli').value=it.tglBeli||'';$('fModal').value=it.modal??'';isiDana(it);
+    $('fTglJual').value=it.tglJual||today();$('fJual').value=it.jual??'';$('fKet').value=it.ket||'';
+    $('formTitle').textContent='Ubah: '+(it.nama||'');$('fBtn').textContent='Simpan perubahan';$('fBatal').hidden=false;
+    $('formTitle').scrollIntoView({behavior:'smooth'});$('fJual').focus({preventScroll:true});}
+  else if(a==='del'){delAsk=id;render()}
+  else if(a==='no'){delAsk=null;render()}
+  else if(a==='yes'){delAsk=null;render();await tulis({aksi:'hapus',id},'Catatan dihapus.')}
+});
+
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;
+  for(const x of document.querySelectorAll('.tabs button'))x.setAttribute('aria-pressed',x===b);render();
+});
+
+$('setForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!ready)return;
+  const data={bagiExel:Math.min(100,Math.max(0,num($('sBagi').value))),mode:$('sMode').value};
+  await tulis({aksi:'pengaturan',data},'Pengaturan disimpan.');
+});
+
+render();
+let ready=false,busy=0;
+function getPin(){try{return localStorage.getItem('pinSepatu')||''}catch(e){return ''}}
+function setPin(p){try{localStorage.setItem('pinSepatu',p)}catch(e){}}
+async function api(body){
+  if(!API_URL||API_URL.indexOf('https://script.google.com/')!==0)throw new Error('nourl');
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pin:getPin()})});
+  const j=await r.json();if(!j.ok)throw new Error(j.err||'gagal');return j;
+}
+async function muat(diam){
+  try{
+    const j=await api({aksi:'muat'});
+    items=(j.items||[]).map(x=>({...x,modal:num(x.modal),dariExel:num(x.dariExel),dariSapik:num(x.dariSapik),dibuat:num(x.dibuat),jual:(x.jual===''||x.jual==null)?null:num(x.jual),tglJual:x.tglJual||null}));
+    cfg={bagiExel:50,...(j.cfg||{})};cfg.bagiExel=num(cfg.bagiExel);
+    ready=true;$('pinForm').hidden=true;
+    if(document.activeElement!==$('sBagi'))$('sBagi').value=num(cfg.bagiExel);
+    $('sMode').value=cfg.mode==='modal'?'modal':'tetap';$('sBagiBox').hidden=$('sMode').value==='modal';
+    $('status').textContent='Tersambung. Data diperbarui otomatis tiap 20 detik.';
+    render();
+  }catch(err){
+    if(err.message==='pin'){ready=false;$('pinForm').hidden=false;$('status').textContent=getPin()?'PIN salah. Masukkan PIN tim.':'Masukkan PIN tim untuk membuka data.'}
+    else if(err.message==='nourl'){$('status').textContent='Alamat penyimpanan (API_URL) belum diisi di file index.html.'}
+    else if(!diam){$('status').textContent='Gagal memuat data. Periksa koneksi internet lalu muat ulang.'}
+  }
+}
+async function tulis(body,pesan){
+  if(!ready){$('formMsg').textContent='Belum tersambung. Masukkan PIN dulu.';return false}
+  busy++;
+  try{await api(body);if(pesan)$('status').textContent=pesan;await muat(true);return true}
+  catch(err){$('status').textContent=err.message==='pin'?'PIN salah.':'Gagal menyimpan. Periksa koneksi lalu coba lagi.';return false}
+  finally{busy--}
+}
+$('pinForm').addEventListener('submit',e=>{e.preventDefault();setPin($('pinIn').value.trim());$('status').textContent='Memeriksa PIN…';muat()});
+muat();
+setInterval(()=>{if(!document.hidden&&ready&&!busy&&!editId)muat(true)},20000);
+}
+</script>
+</body>
+</html>
